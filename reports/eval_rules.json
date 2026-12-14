@@ -1,0 +1,1050 @@
+{
+ "summary": {
+  "provider": "rules",
+  "run_at": "2026-12-14T09:06:41",
+  "seconds": 1.0,
+  "n": 50,
+  "strict": 24,
+  "relaxed": 33,
+  "by_type": {
+   "alacak": {
+    "n": 8,
+    "strict": 3,
+    "relaxed": 3
+   },
+   "gruplama": {
+    "n": 8,
+    "strict": 6,
+    "relaxed": 6
+   },
+   "karşılaştırma": {
+    "n": 4,
+    "strict": 2,
+    "relaxed": 2
+   },
+   "maliyet": {
+    "n": 5,
+    "strict": 2,
+    "relaxed": 2
+   },
+   "mevsim": {
+    "n": 2,
+    "strict": 0,
+    "relaxed": 1
+   },
+   "müşteri": {
+    "n": 2,
+    "strict": 2,
+    "relaxed": 2
+   },
+   "stok": {
+    "n": 5,
+    "strict": 2,
+    "relaxed": 3
+   },
+   "sıralama": {
+    "n": 6,
+    "strict": 0,
+    "relaxed": 6
+   },
+   "toplam": {
+    "n": 4,
+    "strict": 3,
+    "relaxed": 3
+   },
+   "zaman": {
+    "n": 6,
+    "strict": 4,
+    "relaxed": 5
+   }
+  },
+  "failure_kinds": {
+   "wrong_result": 17
+  }
+ },
+ "details": [
+  {
+   "id": 1,
+   "type": "toplam",
+   "question": "2025 yılında toplam ciro ne kadar?",
+   "gold_sql": "SELECT SUM(line_total) FROM sales WHERE year(sale_date) = 2025",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE year(s.sale_date) = 2025",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 2,
+   "type": "toplam",
+   "question": "Bu yıl kaç fatura kesildi?",
+   "gold_sql": "SELECT COUNT(DISTINCT invoice_no) FROM sales WHERE year(sale_date) = 2026",
+   "pred_sql": "SELECT COUNT(DISTINCT s.invoice_no) FROM sales s WHERE year(s.sale_date) = 2026",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 3,
+   "type": "toplam",
+   "question": "Kaç kayıtlı müşterimiz var?",
+   "gold_sql": "SELECT COUNT(*) FROM customers",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     320.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     325160000.0
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "type": "toplam",
+   "question": "Ortalama fatura tutarı ne kadar?",
+   "gold_sql": "SELECT AVG(t) FROM (SELECT invoice_no, SUM(line_total) AS t FROM sales GROUP BY invoice_no)",
+   "pred_sql": "SELECT AVG(t) FROM (SELECT s.invoice_no, SUM(s.line_total) AS t FROM sales s GROUP BY 1)",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 5,
+   "type": "zaman",
+   "question": "Geçen ay toplam ne kadar satış yaptık?",
+   "gold_sql": "SELECT SUM(line_total) FROM sales WHERE sale_date >= DATE '2026-10-01' AND sale_date < DATE '2026-11-01'",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE s.sale_date >= DATE '2026-10-01' AND s.sale_date < DATE '2026-11-01'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 6,
+   "type": "zaman",
+   "question": "Bu ay veresiye satışların toplamı nedir?",
+   "gold_sql": "SELECT SUM(line_total) FROM sales WHERE payment_type = 'veresiye' AND sale_date >= DATE '2026-11-01' AND sale_date <= DATE '2026-11-30'",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE s.sale_date >= DATE '2026-11-01' AND s.payment_type = 'veresiye'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 7,
+   "type": "zaman",
+   "question": "2026 yılında aylara göre ciro nasıl?",
+   "gold_sql": "SELECT month(sale_date) AS ay, SUM(line_total) AS ciro FROM sales WHERE year(sale_date) = 2026 GROUP BY 1 ORDER BY 1",
+   "pred_sql": "SELECT month(s.sale_date), SUM(s.line_total) FROM sales s WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 8,
+   "type": "zaman",
+   "question": "2024'te en çok ciro yapılan ay hangisi?",
+   "gold_sql": "SELECT month(sale_date) AS ay FROM sales WHERE year(sale_date) = 2024 GROUP BY 1 ORDER BY SUM(line_total) DESC LIMIT 1",
+   "pred_sql": "SELECT month(s.sale_date), SUM(s.line_total) FROM sales s WHERE year(s.sale_date) = 2024 GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 9,
+   "type": "zaman",
+   "question": "Cumartesi günleri yapılan toplam ciro ne kadar?",
+   "gold_sql": "SELECT SUM(line_total) FROM sales WHERE dayofweek(sale_date) = 6",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE dayofweek(s.sale_date) = 6",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 10,
+   "type": "zaman",
+   "question": "Son 30 günde hiç satılmayan ürünler hangileri?",
+   "gold_sql": "SELECT product_name FROM products WHERE product_id NOT IN (SELECT product_id FROM sales WHERE sale_date > DATE '2026-10-31')",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE s.sale_date > DATE '2026-10-31'",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "Potasyum Sülfat (25 kg)"
+    ],
+    [
+     "Yaprak Gübresi Mikro Element (1 L)"
+    ],
+    [
+     "Hümik Asit Sıvı (5 L)"
+    ],
+    [
+     "Hibrit Mısır Tohumu (25.000 tane)"
+    ],
+    [
+     "Ayçiçeği Tohumu (150.000 tane)"
+    ]
+   ],
+   "pred_preview": [
+    [
+     24620000.0
+    ]
+   ]
+  },
+  {
+   "id": 11,
+   "type": "sıralama",
+   "question": "Toplam ciroya göre en çok satan 5 ürün hangileri?",
+   "gold_sql": "SELECT p.product_name FROM sales s JOIN products p USING (product_id) GROUP BY p.product_name ORDER BY SUM(s.line_total) DESC LIMIT 5",
+   "pred_sql": "SELECT p.product_name, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 12,
+   "type": "sıralama",
+   "question": "Bu yıl en çok alışveriş yapan 10 müşteri kim? (ciroya göre)",
+   "gold_sql": "SELECT c.full_name FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2026 GROUP BY c.customer_id, c.full_name ORDER BY SUM(s.line_total) DESC LIMIT 10",
+   "pred_sql": "SELECT c.full_name, SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 13,
+   "type": "sıralama",
+   "question": "Geçen yıl miktar olarak en çok satılan gübre hangisi?",
+   "gold_sql": "SELECT p.product_name FROM sales s JOIN products p USING (product_id) WHERE p.category = 'gübre' AND year(s.sale_date) = 2025 GROUP BY p.product_name ORDER BY SUM(s.quantity) DESC LIMIT 1",
+   "pred_sql": "SELECT p.product_name, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) = 2025 AND p.category = 'gübre' GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 14,
+   "type": "sıralama",
+   "question": "Toplam ciroya göre en az satan 3 ürün hangileri?",
+   "gold_sql": "SELECT p.product_name FROM sales s JOIN products p USING (product_id) GROUP BY p.product_name ORDER BY SUM(s.line_total) ASC LIMIT 3",
+   "pred_sql": "SELECT p.product_name, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY 1 ORDER BY 2 ASC LIMIT 3",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 15,
+   "type": "sıralama",
+   "question": "Hangi köyden en çok ciro geliyor?",
+   "gold_sql": "SELECT c.village FROM sales s JOIN customers c USING (customer_id) GROUP BY c.village ORDER BY SUM(s.line_total) DESC LIMIT 1",
+   "pred_sql": "SELECT c.village, SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 16,
+   "type": "sıralama",
+   "question": "Bu yıl hangi üründen en çok alış yaptık (miktar olarak)?",
+   "gold_sql": "SELECT p.product_name FROM purchase_lots l JOIN products p USING (product_id) WHERE year(l.purchase_date) = 2026 GROUP BY p.product_name ORDER BY SUM(l.quantity) DESC LIMIT 1",
+   "pred_sql": "SELECT p.product_name, SUM(l.quantity) FROM purchase_lots l JOIN products p USING (product_id) WHERE year(l.purchase_date) = 2026 GROUP BY p.product_name ORDER BY 2 DESC LIMIT 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 17,
+   "type": "gruplama",
+   "question": "Kategorilere göre toplam ciro nedir?",
+   "gold_sql": "SELECT p.category, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY p.category",
+   "pred_sql": "SELECT p.category, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 18,
+   "type": "gruplama",
+   "question": "Köylere göre müşteri sayısı nedir?",
+   "gold_sql": "SELECT village, COUNT(*) FROM customers GROUP BY village",
+   "pred_sql": "SELECT c.village, COUNT(DISTINCT s.customer_id) FROM sales s JOIN customers c USING (customer_id) GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 19,
+   "type": "gruplama",
+   "question": "Müşteri tiplerine göre 2025 cirosu ne kadar?",
+   "gold_sql": "SELECT c.customer_type, SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2025 GROUP BY c.customer_type",
+   "pred_sql": "SELECT c.customer_type, SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2025 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 20,
+   "type": "gruplama",
+   "question": "Tedarikçilere göre bu yılki alış tutarımız ne kadar?",
+   "gold_sql": "SELECT supplier, SUM(quantity * unit_cost) FROM purchase_lots WHERE year(purchase_date) = 2026 GROUP BY supplier",
+   "pred_sql": "SELECT l.supplier, SUM(l.quantity * l.unit_cost) FROM purchase_lots l WHERE year(l.purchase_date) = 2026 GROUP BY l.supplier",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 21,
+   "type": "gruplama",
+   "question": "Bayide hangi kategoride kaç ürün var?",
+   "gold_sql": "SELECT category, COUNT(*) FROM products GROUP BY category",
+   "pred_sql": "SELECT p.category, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "sulama",
+     5.0
+    ],
+    [
+     "yem",
+     5.0
+    ],
+    [
+     "gübre",
+     11.0
+    ],
+    [
+     "tohum",
+     9.0
+    ],
+    [
+     "zirai ilaç",
+     10.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     "gübre",
+     129200000.0
+    ],
+    [
+     "sulama",
+     15711000.0
+    ],
+    [
+     "tohum",
+     104710000.0
+    ],
+    [
+     "yem",
+     58484000.0
+    ],
+    [
+     "zirai ilaç",
+     17060000.0
+    ]
+   ]
+  },
+  {
+   "id": 22,
+   "type": "gruplama",
+   "question": "Bu yıl peşin ve veresiye satışların toplamı ayrı ayrı ne kadar?",
+   "gold_sql": "SELECT payment_type, SUM(line_total) FROM sales WHERE year(sale_date) = 2026 GROUP BY payment_type",
+   "pred_sql": "SELECT s.payment_type, SUM(s.line_total) FROM sales s WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 23,
+   "type": "gruplama",
+   "question": "2025'te her müşteri tipinden kaç müşteri alışveriş yaptı?",
+   "gold_sql": "SELECT c.customer_type, COUNT(DISTINCT s.customer_id) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2025 GROUP BY c.customer_type",
+   "pred_sql": "SELECT c.customer_type, COUNT(DISTINCT s.customer_id) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2025 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 24,
+   "type": "gruplama",
+   "question": "Yem kategorisinde 2026 Ekim ve Kasım aylarında kaç çuval/adet satıldı? Aylara göre ver.",
+   "gold_sql": "SELECT month(s.sale_date) AS ay, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE p.category = 'yem' AND year(s.sale_date) = 2026 AND month(s.sale_date) IN (10, 11) GROUP BY 1",
+   "pred_sql": "SELECT p.category, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     10.0,
+     1702.0
+    ],
+    [
+     11.0,
+     2292.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     "gübre",
+     37726.0
+    ],
+    [
+     "sulama",
+     2832.0
+    ],
+    [
+     "tohum",
+     19306.0
+    ],
+    [
+     "yem",
+     18792.0
+    ],
+    [
+     "zirai ilaç",
+     7081.0
+    ]
+   ]
+  },
+  {
+   "id": 25,
+   "type": "alacak",
+   "question": "Toplam açık alacağımız ne kadar?",
+   "gold_sql": "SELECT SUM(balance) FROM customer_balance",
+   "pred_sql": "SELECT SUM(balance) AS acik_alacak FROM customer_balance",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 26,
+   "type": "alacak",
+   "question": "En çok borcu olan 5 müşteri kim?",
+   "gold_sql": "SELECT full_name FROM customer_balance ORDER BY balance DESC LIMIT 5",
+   "pred_sql": "SELECT c.full_name, SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "Akpınar Tarımsal Kalkınma Kooperatifi"
+    ],
+    [
+     "Köprübaşı Tarımsal Kalkınma Kooperatifi"
+    ],
+    [
+     "Dereköy Tarımsal Kalkınma Kooperatifi"
+    ],
+    [
+     "Ömer Toprak"
+    ],
+    [
+     "Çamlıca Tarımsal Kalkınma Kooperatifi"
+    ]
+   ],
+   "pred_preview": [
+    [
+     "Akpınar Tarımsal Kalkınma Kooperatifi",
+     15075000.0
+    ],
+    [
+     "Köprübaşı Tarımsal Kalkınma Kooperatifi",
+     6655300.0
+    ],
+    [
+     "Cemal Ateş",
+     6551300.0
+    ],
+    [
+     "Mahmut Yılmaz",
+     5470000.0
+    ],
+    [
+     "Mehmet Tarlacı",
+     4387900.0
+    ]
+   ]
+  },
+  {
+   "id": 27,
+   "type": "alacak",
+   "question": "Kredi limitini aşan müşteriler hangileri?",
+   "gold_sql": "SELECT b.full_name FROM customer_balance b JOIN customers c USING (customer_id) WHERE b.balance > c.credit_limit",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "İsmail Tekin"
+    ],
+    [
+     "Osman Bulut"
+    ],
+    [
+     "Nuri Öztürk"
+    ],
+    [
+     "Erkan Kaya"
+    ],
+    [
+     "Ahmet Bulut"
+    ]
+   ],
+   "pred_preview": [
+    [
+     325160000.0
+    ]
+   ]
+  },
+  {
+   "id": 28,
+   "type": "alacak",
+   "question": "2026'da toplam ne kadar tahsilat yapıldı?",
+   "gold_sql": "SELECT SUM(amount) FROM payments WHERE year(payment_date) = 2026",
+   "pred_sql": "SELECT SUM(amount) AS tutar FROM payments WHERE year(payment_date) = 2026",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 29,
+   "type": "alacak",
+   "question": "Tahsilatların ödeme yöntemine göre dağılımı nedir?",
+   "gold_sql": "SELECT method, SUM(amount) FROM payments GROUP BY method",
+   "pred_sql": "SELECT method, SUM(amount) AS tutar FROM payments GROUP BY method",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 30,
+   "type": "alacak",
+   "question": "Hiç veresiye alışveriş yapmamış kaç müşteri var?",
+   "gold_sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM sales WHERE payment_type = 'veresiye')",
+   "pred_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE s.payment_type = 'veresiye'",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     0.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     320.0
+    ]
+   ]
+  },
+  {
+   "id": 31,
+   "type": "alacak",
+   "question": "Akpınar Tarımsal Kalkınma Kooperatifi'nin güncel borcu ne kadar?",
+   "gold_sql": "SELECT balance FROM customer_balance WHERE full_name = 'Akpınar Tarımsal Kalkınma Kooperatifi'",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE c.full_name = 'Akpınar Tarımsal Kalkınma Kooperatifi' AND c.village = 'Akpınar'",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     5045100.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     15075000.0
+    ]
+   ]
+  },
+  {
+   "id": 32,
+   "type": "alacak",
+   "question": "Kooperatiflerin toplam açık borcu ne kadar?",
+   "gold_sql": "SELECT SUM(b.balance) FROM customer_balance b JOIN customers c USING (customer_id) WHERE c.customer_type = 'kooperatif'",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE c.customer_type = 'kooperatif'",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     9592500.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     31348000.0
+    ]
+   ]
+  },
+  {
+   "id": 33,
+   "type": "stok",
+   "question": "Stoğu biten ürünler hangileri?",
+   "gold_sql": "SELECT product_name FROM stock_on_hand WHERE quantity <= 0",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "Kompoze 20-20-0 (50 kg)"
+    ],
+    [
+     "Geniş Yapraklı Herbisit (1 L)"
+    ],
+    [
+     "Mısır Herbisiti (1 L)"
+    ],
+    [
+     "Süt Yemi 19 HP (50 kg)"
+    ]
+   ],
+   "pred_preview": [
+    [
+     325160000.0
+    ]
+   ]
+  },
+  {
+   "id": 34,
+   "type": "stok",
+   "question": "Damla sulama borusundan stokta kaç rulo var?",
+   "gold_sql": "SELECT quantity FROM stock_on_hand WHERE product_name LIKE 'Damla Sulama Borusu%'",
+   "pred_sql": "SELECT quantity FROM stock_on_hand WHERE product_name LIKE 'Damla Sulama%'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 35,
+   "type": "stok",
+   "question": "Depoda toplam kaç çuval gübre var?",
+   "gold_sql": "SELECT SUM(s.quantity) FROM stock_on_hand s JOIN products p USING (product_id) WHERE p.category = 'gübre' AND p.unit = 'çuval'",
+   "pred_sql": "SELECT SUM(s.quantity) FROM stock_on_hand s JOIN products p USING (product_id) WHERE p.category = 'gübre' AND p.unit = 'çuval'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 36,
+   "type": "stok",
+   "question": "Son kullanma tarihi önümüzdeki 90 gün içinde dolan alış partileri hangileri?",
+   "gold_sql": "SELECT lot_id FROM purchase_lots WHERE expiry_date > DATE '2026-11-30' AND expiry_date <= DATE '2026-11-30' + INTERVAL 90 DAY",
+   "pred_sql": "SELECT SUM(l.quantity * l.unit_cost) FROM purchase_lots l",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     320.0
+    ],
+    [
+     325.0
+    ],
+    [
+     348.0
+    ],
+    [
+     354.0
+    ],
+    [
+     355.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     286830000.0
+    ]
+   ]
+  },
+  {
+   "id": 37,
+   "type": "stok",
+   "question": "Stokta 10 birimden az kalan ürünler hangileri?",
+   "gold_sql": "SELECT product_name FROM stock_on_hand WHERE quantity < 10",
+   "pred_sql": "SELECT product_name, quantity FROM stock_on_hand WHERE quantity < 10",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 38,
+   "type": "maliyet",
+   "question": "Üre gübresinin 2026'daki ortalama birim alış maliyeti ne kadar?",
+   "gold_sql": "SELECT SUM(l.quantity * l.unit_cost) / SUM(l.quantity) FROM purchase_lots l JOIN products p USING (product_id) WHERE p.product_name LIKE 'Üre%' AND year(l.purchase_date) = 2026",
+   "pred_sql": "SELECT SUM(l.quantity * l.unit_cost) FROM purchase_lots l WHERE year(l.purchase_date) = 2026",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     1204.8
+    ]
+   ],
+   "pred_preview": [
+    [
+     129270000.0
+    ]
+   ]
+  },
+  {
+   "id": 39,
+   "type": "maliyet",
+   "question": "2025'te kategorilere göre brüt kâr ne kadar?",
+   "gold_sql": "WITH c AS (SELECT product_id, SUM(quantity * unit_cost) / SUM(quantity) AS avg_cost FROM purchase_lots WHERE year(purchase_date) = 2025 GROUP BY product_id) SELECT p.category, SUM(s.line_total - s.quantity * c.avg_cost) FROM sales s JOIN products p USING (product_id) JOIN c USING (product_id) WHERE year(s.sale_date) = 2025 GROUP BY p.category",
+   "pred_sql": "SELECT p.category, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) = 2025 GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "sulama",
+     962100.0
+    ],
+    [
+     "yem",
+     2534500.0
+    ],
+    [
+     "gübre",
+     5701800.0
+    ],
+    [
+     "zirai ilaç",
+     1157400.0
+    ],
+    [
+     "tohum",
+     5025600.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     "gübre",
+     42945000.0
+    ],
+    [
+     "sulama",
+     5443900.0
+    ],
+    [
+     "tohum",
+     33252000.0
+    ],
+    [
+     "yem",
+     21047000.0
+    ],
+    [
+     "zirai ilaç",
+     5605200.0
+    ]
+   ]
+  },
+  {
+   "id": 40,
+   "type": "maliyet",
+   "question": "2026'da brüt kâr marjı en yüksek 3 ürün hangileri?",
+   "gold_sql": "WITH c AS (SELECT product_id, SUM(quantity * unit_cost) / SUM(quantity) AS avg_cost FROM purchase_lots WHERE year(purchase_date) = 2026 GROUP BY product_id) SELECT p.product_name FROM sales s JOIN products p USING (product_id) JOIN c USING (product_id) WHERE year(s.sale_date) = 2026 GROUP BY p.product_name ORDER BY SUM(s.line_total - s.quantity * c.avg_cost) / SUM(s.line_total) DESC LIMIT 3",
+   "pred_sql": "SELECT p.product_name, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 2 DESC LIMIT 3",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     "Yaprak Gübresi Mikro Element (1 L)"
+    ],
+    [
+     "Yağmurlama Başlığı"
+    ],
+    [
+     "Hümik Asit Sıvı (5 L)"
+    ]
+   ],
+   "pred_preview": [
+    [
+     "DAP 18-46-0 (50 kg)",
+     17754000.0
+    ],
+    [
+     "Ekmeklik Buğday Tohumu (50 kg)",
+     16769000.0
+    ],
+    [
+     "Üre %46 (50 kg)",
+     13132000.0
+    ]
+   ]
+  },
+  {
+   "id": 41,
+   "type": "maliyet",
+   "question": "Kooperatiflere yapılan satışlarda toplam iskonto tutarı ne kadar?",
+   "gold_sql": "SELECT SUM(s.quantity * s.unit_price * s.discount_rate) FROM sales s JOIN customers c USING (customer_id) WHERE c.customer_type = 'kooperatif'",
+   "pred_sql": "SELECT SUM(s.quantity * s.unit_price * s.discount_rate) FROM sales s JOIN customers c USING (customer_id) WHERE c.customer_type = 'kooperatif'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 42,
+   "type": "maliyet",
+   "question": "Bu yıl iskonto uygulanan kaç satış satırı var?",
+   "gold_sql": "SELECT COUNT(*) FROM sales WHERE discount_rate > 0 AND year(sale_date) = 2026",
+   "pred_sql": "SELECT COUNT(*) FROM sales s WHERE year(s.sale_date) = 2026 AND s.discount_rate > 0",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 43,
+   "type": "karşılaştırma",
+   "question": "2026'nın ilk 11 ayındaki ciro, 2025'in aynı dönemine göre yüzde kaç değişti?",
+   "gold_sql": "SELECT 100.0 * (SUM(line_total) FILTER (WHERE year(sale_date) = 2026) / SUM(line_total) FILTER (WHERE year(sale_date) = 2025 AND month(sale_date) <= 11) - 1) FROM sales",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s WHERE year(s.sale_date) IN (2025, 2026)",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     40.398
+    ]
+   ],
+   "pred_preview": [
+    [
+     251330000.0
+    ]
+   ]
+  },
+  {
+   "id": 44,
+   "type": "karşılaştırma",
+   "question": "2024 ve 2025 yıllarında satılan toplam gübre miktarı yıllara göre ne kadar?",
+   "gold_sql": "SELECT year(s.sale_date) AS yil, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE p.category = 'gübre' AND year(s.sale_date) IN (2024, 2025) GROUP BY 1",
+   "pred_sql": "SELECT year(s.sale_date), SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) IN (2024, 2025) AND p.category = 'gübre' GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 45,
+   "type": "karşılaştırma",
+   "question": "Bu yıl ilk kez alışveriş yapan kaç müşteri var?",
+   "gold_sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM sales GROUP BY customer_id HAVING year(MIN(sale_date)) = 2026)",
+   "pred_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE year(s.sale_date) = 2026",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     12.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     319.0
+    ]
+   ]
+  },
+  {
+   "id": 46,
+   "type": "karşılaştırma",
+   "question": "Yıllara göre fatura sayısı nasıl değişti?",
+   "gold_sql": "SELECT year(sale_date) AS yil, COUNT(DISTINCT invoice_no) FROM sales GROUP BY 1",
+   "pred_sql": "SELECT year(s.sale_date), COUNT(DISTINCT s.invoice_no) FROM sales s GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 47,
+   "type": "mevsim",
+   "question": "Ekmeklik buğday tohumu aylara göre toplam kaç çuval satılmış?",
+   "gold_sql": "SELECT month(s.sale_date) AS ay, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE p.product_name LIKE 'Ekmeklik Buğday%' GROUP BY 1",
+   "pred_sql": "SELECT month(s.sale_date), SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE p.category = 'tohum' GROUP BY 1 ORDER BY 1",
+   "error": null,
+   "error_kind": "wrong_result",
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": false,
+   "gold_preview": [
+    [
+     3.0,
+     140.0
+    ],
+    [
+     4.0,
+     104.0
+    ],
+    [
+     8.0,
+     278.0
+    ],
+    [
+     9.0,
+     2279.0
+    ],
+    [
+     10.0,
+     10744.0
+    ]
+   ],
+   "pred_preview": [
+    [
+     2.0,
+     134.0
+    ],
+    [
+     3.0,
+     2240.0
+    ],
+    [
+     4.0,
+     5570.0
+    ],
+    [
+     5.0,
+     3007.0
+    ],
+    [
+     6.0,
+     530.0
+    ]
+   ]
+  },
+  {
+   "id": 48,
+   "type": "mevsim",
+   "question": "Herbisit satışlarının (miktar) en yoğun olduğu ay hangisi?",
+   "gold_sql": "SELECT month(s.sale_date) AS ay FROM sales s JOIN products p USING (product_id) WHERE p.subcategory = 'herbisit' GROUP BY 1 ORDER BY SUM(s.quantity) DESC LIMIT 1",
+   "pred_sql": "SELECT month(s.sale_date), SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE p.subcategory = 'herbisit' GROUP BY 1 ORDER BY 2 DESC LIMIT 1",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": false,
+   "relaxed": true
+  },
+  {
+   "id": 49,
+   "type": "müşteri",
+   "question": "Ömer Toprak bugüne kadar toplam ne kadarlık alışveriş yaptı?",
+   "gold_sql": "SELECT SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE c.full_name = 'Ömer Toprak'",
+   "pred_sql": "SELECT SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE c.full_name = 'Ömer Toprak'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  },
+  {
+   "id": 50,
+   "type": "müşteri",
+   "question": "Kızılören köyünden bu yıl kaç müşteri alışveriş yaptı?",
+   "gold_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s JOIN customers c USING (customer_id) WHERE c.village = 'Kızılören' AND year(s.sale_date) = 2026",
+   "pred_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s JOIN customers c USING (customer_id) WHERE year(s.sale_date) = 2026 AND c.village = 'Kızılören'",
+   "error": null,
+   "error_kind": null,
+   "gen_source": "rules",
+   "strict": true,
+   "relaxed": true
+  }
+ ]
+}
