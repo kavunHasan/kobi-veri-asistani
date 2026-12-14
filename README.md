@@ -1,114 +1,115 @@
-# kobi-veri-asistani
+<div align="center">
 
-Ask a small business's data a question in Turkish and get an answer whose numbers come from a real SQL query. The same
-data also drives demand forecasts and stock-out alerts.
+# KOBİ Veri Asistanı
 
-The business is a fictional agricultural-input dealer (fertilizer, seed, crop protection, irrigation, feed) in central
-Anatolia. All of its data is synthetic.
+**Ask a small business's database questions in Turkish. Get answers backed by real SQL.**
+Text-to-SQL with a read-only guard, a 50-question execution-accuracy eval, and per-product demand forecasting.
 
-**Demo:** the static page in `site/` (GitHub Pages) shows the Q&A results, forecasts, stock alerts, the eval report and
-the read-only guard. It never calls a model: everything is computed at build time. `streamlit run app.py` runs a local
-app for live questions.
+[![CI](https://github.com/kavunHasan/kobi-veri-asistani/actions/workflows/ci.yml/badge.svg)](https://github.com/kavunHasan/kobi-veri-asistani/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-read--only-FFF000?logo=duckdb&logoColor=black)
+![LLM](https://img.shields.io/badge/LLM-Claude%20%7C%20Ollama%20%7C%20offline-6a4ce2)
 
-## Problem
+[**Live demo**](https://kavunhasan.github.io/kobi-veri-asistani/) · [Eval report](reports/eval_mock.md) · [Forecast report](reports/forecast_backtest.md)
 
-The owner of a small dealer keeps sales, credit (*veresiye*) and stock in a database they cannot query. Their questions
-are simple and urgent. *"Geçen ay ne kadar sattık?"* (How much did we sell last month?) *"En çok kim borçlu?"* (Who
-owes us the most?) *"Hangi gübre bitmek üzere?"* (Which fertilizer is about to run out?) An LLM can write the SQL. The
-hard parts are not letting it write to or read beyond the database, not letting it invent numbers, and knowing how often
-it is right.
+<img src="docs/qa.png" alt="Turkish question, generated SQL, result table and answer" width="860">
+
+</div>
+
+## Why
+
+A small agricultural-input dealer has years of sales, credit and stock data, and questions like
+*"Geçen ay ne kadar sattık?"* or *"Hangi gübre bitmek üzere?"*. An LLM can write the SQL. This project covers
+the rest: keeping the query read-only, making sure the answer never contains a number the database didn't return,
+and **measuring how often the SQL is actually right**.
+
+## Features
+
+- **Turkish question → SQL → answer.** A schema prompt carries business definitions (revenue, weighted cost, gross margin, "this year").
+- **Pluggable models.** Claude via `ANTHROPIC_API_KEY`, a local model via Ollama, or a fully offline mock for CI.
+- **Read-only by construction.** DuckDB's parser allows a single `SELECT`, on a read-only connection with file access disabled and locked, plus a row cap and a timeout.
+- **No invented numbers.** If a model phrases the answer, every number in it is checked against the query result. Otherwise a template answer is used.
+- **Execution-accuracy eval.** 50 hand-written questions with gold SQL, scored by result-set equality, with a failure breakdown by question type.
+- **Demand forecasting.** Weekly forecasts per product, backtested against two baselines, plus reorder and stock-out alerts.
+- **Static demo.** Built by GitHub Actions, served from Pages, with zero model calls at view time.
+
+## Results
+
+<table>
+<tr><td valign="top">
+
+**Text-to-SQL** (50 questions)
+
+| generator | accuracy |
+|---|---|
+| rule-based baseline | **66%** |
+| ↳ strict (exact columns) | 48% |
+
+</td><td valign="top">
+
+**Forecast backtest** (40 products, 1–8 weeks)
+
+| model | WAPE ↓ |
+|---|---|
+| seasonal ratio | **46.1%** |
+| same week last year | 51.1% |
+| 4-week average | 87.0% |
+
+</td></tr>
+</table>
+
+The baseline is the floor an LLM has to beat. Run `python -m kobi.evaluate --provider anthropic` to score Claude on the same set.
+
+<p align="center">
+  <img src="docs/forecast.png" alt="Weekly demand history and 12-week forecast with 80% band" width="49%">
+  <img src="docs/alerts.png" alt="Stock-out and reorder alerts" width="49%">
+</p>
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  Q["Turkish question"] --> P["Schema + business definitions prompt"]
-  P --> G{"SQL generator"}
-  G -->|ANTHROPIC_API_KEY| C["Claude"]
-  G -->|local| O["Ollama"]
-  G -->|offline / CI| M["Mock: replay recorded SQL,<br/>else rule-based baseline"]
-  C & O & M --> V["Guard: single SELECT (DuckDB parser),<br/>read-only DB, no file access, row cap, timeout"]
-  V --> X[("DuckDB")]
-  X --> A["Answer: numbers from the result;<br/>model wording kept only if every number checks out"]
-  X --> F["Weekly demand forecast<br/>+ reorder alerts"]
+  Q[Turkish question] --> G{SQL generator<br/>Claude · Ollama · mock}
+  G --> V[Guard<br/>single SELECT · read-only]
+  V --> DB[(DuckDB)]
+  DB --> A[Grounded answer]
+  DB --> F[Forecast + alerts]
 ```
 
-- **Data** (`kobi/datagen.py`): seeded and reproducible. It has 40 products, 320 customers with generated Turkish names
-  across 18 villages, about 16k sale lines (Jan 2024 to Nov 2026), purchase lots with costs and expiry dates, and credit
-  repayments. Demand follows the crop calendar: wheat sowing in Oct–Nov, top dressing in Feb–Apr, spraying in May–Jul.
-  Prices rise with monthly inflation, most credit is paid back after harvest, and the dealer's own reordering is
-  imperfect, so some items run out.
-- **Text-to-SQL** (`kobi/providers.py`, `kobi/assistant.py`): one prompt carries the schema plus business definitions
-  (revenue, weighted average cost, gross margin, "this year" = 2026), because relative dates and cost definitions are
-  where generation goes wrong. The default Claude model is `claude-opus-5-5`, overridable with `KOBI_CLAUDE_MODEL`.
-- **Guard** (`kobi/db.py`): four layers. DuckDB's own parser must see exactly one `SELECT`. The connection is read-only.
-  `enable_external_access=false` is set and the configuration locked, so a `SELECT` cannot call
-  `read_csv('C:/...')`. Results are capped at 200 rows and queries time out.
-- **Grounded answers** (`kobi/answer.py`): a deterministic Turkish template always works. When a model writes the
-  sentence, every number in it must match the result (rounding, "milyon" and percent forms allowed). Otherwise the
-  template answer is used.
-- **Forecast** (`kobi/forecast.py`): weekly units per product. The model is last year's demand around the target week,
-  smoothed over ±2 weeks and scaled by the product's 26-week year-over-year growth. Reorder alerts compare stock with
-  the forecast over the lead time, plus a safety stock sized from each product's backtest error.
+The data is a synthetic, seeded dealer: 40 products, 320 customers in 18 villages, about 16k sale lines (2024–2026).
+Demand follows the crop calendar, prices follow monthly inflation, and most credit is paid back after harvest.
 
-## Results
+## Quickstart
 
-**Text-to-SQL, execution accuracy on 50 Turkish questions** (`eval/questions.jsonl`, hand-written gold SQL). A
-prediction counts when its result set equals the gold result. Row order and column order are ignored, and numbers are
-compared at 5 significant digits. The *relaxed* score also lets the prediction add extra columns, such as revenue next
-to a product name.
+```bash
+git clone https://github.com/kavunHasan/kobi-veri-asistani && cd kobi-veri-asistani
+pip install -r requirements.txt
 
-| generator | relaxed | strict |
-|---|---|---|
-| rule-based baseline (offline mock; this repo's CI) | **66%** (33/50) | 48% (24/50) |
-| Claude (`claude-opus-5-5`) | not run yet: needs a key, see below | |
+python -m kobi.pipeline        # generate data → eval → forecast → build site/
+streamlit run app.py           # ask your own questions
+python -m pytest               # 30 tests
+```
 
-The baseline gets all 6 ranking questions and both customer lookups right. It fails on anything outside its patterns: margins, expiry
-windows, growth rates, anti-joins ("customers with debt but no payment this year") and "how many customers" without a
-sales context. Per-type and per-question failures are in [`reports/eval_mock.md`](reports/eval_mock.md). One caveat:
-the same person wrote the questions and the rules, so 66% is an optimistic floor, not an independent benchmark.
+No API key is needed. Set `ANTHROPIC_API_KEY` to use Claude, or start Ollama to use a local model.
 
-**Demand forecast backtest**: 40 products, 1–8 weeks ahead, 23 rolling origins (Nov 2025 to Sep 2026), WAPE (lower is
-better):
+## Project structure
 
-| model | WAPE | bias |
-|---|---|---|
-| seasonal ratio (used) | **46.1%** | −1.2% |
-| same week last year | 51.1% | −7.2% |
-| last-4-weeks average | 87.0% | −11.1% |
-
-The seasonal ratio is the best of the three on 27 of 40 products. Details and the current alert list are in
-[`reports/forecast_backtest.md`](reports/forecast_backtest.md).
+```
+kobi/
+  datagen.py     synthetic dealer data → DuckDB
+  db.py          read-only guard and query execution
+  providers.py   Claude / Ollama / offline mock
+  rules.py       rule-based text-to-SQL baseline
+  answer.py      Turkish formatting + number grounding check
+  evaluate.py    execution-accuracy eval
+  forecast.py    backtest, forecast, reorder alerts
+  site.py        static demo build
+eval/questions.jsonl   50 questions with gold SQL
+app.py                 Streamlit app
+```
 
 ## Limitations
 
-- The data is synthetic. Patterns are plausible but were designed in, so the forecast backtest checks the method, not a
-  real market.
-- Sales are censored by stock-outs (sold ≠ demanded). Weeks with zero stock pull every model down.
-- Lead time is assumed (2 weeks), because the data has no order dates.
-- 50 questions is a small eval. One schema and one prompt are tested; there is no paraphrase robustness set yet.
-- The answer grounding check verifies numbers, not claims: a correct number attached to the wrong product would pass.
-
-## Run it
-
-```bash
-python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python -m kobi.pipeline                             # data -> eval (mock) -> forecast -> site/
-python -m pytest -q
-streamlit run app.py                                # live questions
-python -m kobi.assistant "Bu yıl en çok borcu olan 5 müşteri kim?"
-```
-
-**Using Claude.** Set `ANTHROPIC_API_KEY`, then:
-
-```bash
-python -m kobi.evaluate --provider anthropic        # writes reports/eval_anthropic.md
-```
-
-The run also records the generated SQL to `eval/cache/`. If you commit that file, the mock provider replays it, so CI
-and the Pages build show Claude's answers without a key. **Using Ollama.** Start Ollama with a code model
-(default `qwen2.5-coder:7b`, override with `OLLAMA_MODEL`) and use `--provider ollama`. With `--provider auto`, Claude
-is used if a key is set, else Ollama if it is running, else the mock.
-
-Keys are read from the environment only and never written to the repo.
+- The data is synthetic, so the seasonality was designed in. The forecast backtest validates the method, not a real market.
+- Sales stop when stock runs out, so they understate true demand. Supplier lead time is assumed to be 2 weeks.
+- The eval questions and the baseline rules were written by the same person, so the baseline score is optimistic.

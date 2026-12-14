@@ -193,10 +193,14 @@ document.getElementById('meta').textContent =
   `${D.business} (kurgusal) · veri ${D.snapshot} tarihine kadar · örnek cevapları üreten sağlayıcı: ${D.provider}`;
 
 // ---------- tabs
+function openTab(id) {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === id));
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== id);
+  if (id === 'fc') drawChart();
+}
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== b.dataset.tab);
-  if (b.dataset.tab === 'fc') drawChart();
+  openTab(b.dataset.tab);
+  history.replaceState(null, '', '#t-' + b.dataset.tab);
 }));
 
 // ---------- Q&A
@@ -350,6 +354,15 @@ function niceTicks(max) {
 })();
 
 // ---------- guard
+// deep links: #t-fc, #t-al, #t-ev, #t-gu, #t-how, #fc-<product id> or #qa-<question id>
+(function () {
+  const h = location.hash.slice(1).replace(/^t-/, '');
+  const m = h.match(/^qa-(\d+)$/);
+  const f = h.match(/^fc-(\d+)$/);
+  if (m && D.qa.some(q => q.id === +m[1])) { current = +m[1]; renderList(); renderDetail(); }
+  else if (f && F.series.some(x => x.product_id === +f[1])) { psel.value = f[1]; openTab('fc'); }
+  else if (document.getElementById(h) && h !== 'qa') openTab(h);
+})();
 document.getElementById('gtable').innerHTML = `<thead><tr><th>Deneme</th><th>SQL</th><th>Sonuç</th></tr></thead><tbody>${D.guard.map(g =>
   `<tr><td>${esc(g.label)}</td><td><code>${esc(g.sql)}</code></td><td><span class="chip ${g.blocked ? 'ok' : 'ok'}">${g.blocked ? '⛔ engellendi' : '✓ çalıştı'}</span>
    <div class="note">${esc(g.detail)}</div></td></tr>`).join('')}</tbody>`;
