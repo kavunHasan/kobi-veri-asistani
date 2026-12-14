@@ -1,6 +1,6 @@
 """Run everything offline: data -> eval -> forecast -> static site.
 
-    python -m kobi.pipeline [provider]     # provider defaults to "mock"
+python -m kobi.pipeline [provider]     # provider defaults to "mock"
 """
 
 from __future__ import annotations
