@@ -4,4 +4,4 @@ numpy>=1.26
 anthropic>=0.70
 streamlit>=1.40
 pytest>=8
-ruff>=0.6
+ruff==0.17.7

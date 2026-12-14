@@ -8,7 +8,7 @@ dependencies = ["duckdb>=1.1", "pandas>=2.2", "numpy>=1.26"]
 [project.optional-dependencies]
 claude = ["anthropic>=0.70"]
 app = ["streamlit>=1.40"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff==0.17.7"]
 
 [tool.setuptools]
 packages = ["kobi"]
