@@ -45,8 +45,9 @@ def to_markdown(res: QueryResult, limit: int = 20) -> str:
     return head + body
 
 
-def ask(question: str, provider: Provider | None = None, con: duckdb.DuckDBPyConnection | None = None,
-        phrase: bool = True) -> Answer:
+def ask(
+    question: str, provider: Provider | None = None, con: duckdb.DuckDBPyConnection | None = None, phrase: bool = True
+) -> Answer:
     provider = provider or get_provider()
     own = con is None
     con = con or connect()

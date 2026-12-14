@@ -173,7 +173,9 @@ def write_report(result: dict, tag: str) -> str:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     md = "\n".join(lines) + "\n"
     (REPORTS_DIR / f"eval_{tag}.md").write_text(md, encoding="utf-8")
-    (REPORTS_DIR / f"eval_{tag}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    (REPORTS_DIR / f"eval_{tag}.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+    )
     return md
 
 
@@ -190,8 +192,10 @@ def main() -> None:
     if s["provider"].startswith("mock(replay"):
         tag = "replay"
     write_report(result, tag)
-    print(f"{s['provider']}: relaxed {s['relaxed']}/{s['n']} ({pct(s['relaxed'], s['n'])}), "
-          f"strict {s['strict']}/{s['n']} ({pct(s['strict'], s['n'])})")
+    print(
+        f"{s['provider']}: relaxed {s['relaxed']}/{s['n']} ({pct(s['relaxed'], s['n'])}), "
+        f"strict {s['strict']}/{s['n']} ({pct(s['strict'], s['n'])})"
+    )
     for k, v in s["by_type"].items():
         print(f"  {k:14s} {v['relaxed']}/{v['n']}")
     print("  failures:", s["failure_kinds"])

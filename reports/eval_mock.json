@@ -1,8 +1,8 @@
 {
  "summary": {
-  "provider": "rules",
-  "run_at": "2026-12-14T09:06:41",
-  "seconds": 1.0,
+  "provider": "mock(rules)",
+  "run_at": "2026-12-14T09:14:04",
+  "seconds": 0.9,
   "n": 50,
   "strict": 24,
   "relaxed": 33,
@@ -348,14 +348,6 @@
    "relaxed": false,
    "gold_preview": [
     [
-     "sulama",
-     5.0
-    ],
-    [
-     "yem",
-     5.0
-    ],
-    [
      "gübre",
      11.0
     ],
@@ -366,6 +358,14 @@
     [
      "zirai ilaç",
      10.0
+    ],
+    [
+     "yem",
+     5.0
+    ],
+    [
+     "sulama",
+     5.0
     ]
    ],
    "pred_preview": [
@@ -583,9 +583,9 @@
   {
    "id": 30,
    "type": "alacak",
-   "question": "Hiç veresiye alışveriş yapmamış kaç müşteri var?",
-   "gold_sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM sales WHERE payment_type = 'veresiye')",
-   "pred_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE s.payment_type = 'veresiye'",
+   "question": "Açık borcu olduğu halde 2026'da hiç ödeme yapmamış kaç müşteri var?",
+   "gold_sql": "SELECT COUNT(*) FROM customer_balance WHERE balance > 0 AND customer_id NOT IN (SELECT customer_id FROM payments WHERE year(payment_date) = 2026)",
+   "pred_sql": "SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE year(s.sale_date) = 2026",
    "error": null,
    "error_kind": "wrong_result",
    "gen_source": "rules",
@@ -593,12 +593,12 @@
    "relaxed": false,
    "gold_preview": [
     [
-     0.0
+     10.0
     ]
    ],
    "pred_preview": [
     [
-     320.0
+     319.0
     ]
    ]
   },

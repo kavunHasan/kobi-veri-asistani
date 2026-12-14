@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOBİ Veri Asistanı: Türkçe soru-cevap ve talep tahmini</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --line: #e3e3df; --grid: #ececea;
+    --text-primary: #191919; --text-secondary: #666666; --accent: #257de0; --accent-soft: #e8f1fc;
+    --series-1: #257de0; --band: rgba(37,125,224,.14);
+    --good: #0b7a28; --good-bg: #e6f4ea; --warn: #9a6200; --warn-bg: #fff4dc;
+    --serious: #b34a0c; --serious-bg: #fdeadf; --crit: #b3261e; --crit-bg: #fde7e6;
+    --code-bg: #f3f3f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #121212; --surface-1: #1c1c1c; --line: #2e2e2e; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced; --accent-soft: #1b2a3c;
+      --series-1: #338ced; --band: rgba(51,140,237,.22);
+      --good: #4cc46a; --good-bg: #16301e; --warn: #e0ad3c; --warn-bg: #352a12;
+      --serious: #ee8a4f; --serious-bg: #3a2317; --crit: #f07a73; --crit-bg: #3b1b1a;
+      --code-bg: #242424;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--surface-0); color: var(--text-primary); }
+  header { padding: 28px 24px 8px; max-width: 1180px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--text-secondary); max-width: 760px; }
+  .note { font-size: 13px; color: var(--text-secondary); }
+  nav { max-width: 1180px; margin: 16px auto 0; padding: 0 24px; display: flex; gap: 4px; flex-wrap: wrap;
+        border-bottom: 1px solid var(--line); }
+  nav button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--text-secondary);
+               cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+  section[hidden] { display: none; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .grid-qa { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid-qa { grid-template-columns: 1fr; } }
+  .qlist { max-height: 640px; overflow: auto; padding: 6px; }
+  .qlist button { display: flex; gap: 8px; width: 100%; text-align: left; background: none; border: 0;
+                  padding: 8px 10px; border-radius: 6px; font: inherit; color: inherit; cursor: pointer; }
+  .qlist button:hover { background: var(--code-bg); }
+  .qlist button[aria-current="true"] { background: var(--accent-soft); }
+  .dot { flex: none; width: 18px; font-size: 13px; padding-top: 1px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  select, input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+                               background: var(--surface-1); color: inherit; }
+  input[type=search] { flex: 1; min-width: 140px; }
+  .q-title { font-size: 19px; font-weight: 600; margin: 0 0 10px; }
+  .answer { font-size: 17px; padding: 12px 14px; background: var(--accent-soft); border-radius: 8px; margin-bottom: 14px; }
+  pre { background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow: auto; font-size: 13px;
+        white-space: pre-wrap; word-break: break-word; margin: 6px 0 12px; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--text-secondary); font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tablewrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .ok { color: var(--good); background: var(--good-bg); }
+  .bad { color: var(--crit); background: var(--crit-bg); }
+  .lv-stok-bitti { color: var(--crit); background: var(--crit-bg); }
+  .lv-kritik { color: var(--serious); background: var(--serious-bg); }
+  .lv-siparis-ver { color: var(--warn); background: var(--warn-bg); }
+  .lv-yeterli { color: var(--good); background: var(--good-bg); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile .big { font-size: 32px; font-weight: 650; letter-spacing: -.02em; }
+  .tile .sub { color: var(--text-secondary); font-size: 13px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .bars .bar-row { display: grid; grid-template-columns: 120px 1fr 70px; gap: 10px; align-items: center; margin: 6px 0; }
+  .bars .track { height: 12px; background: var(--grid); border-radius: 4px; position: relative; }
+  .bars .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 0 4px 4px 0; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { fill: var(--text-secondary); font-size: 12px; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin: 8px 0 0; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--series-1); vertical-align: middle; margin-right: 6px; }
+  .sw.dash { border-top-style: dashed; }
+  .sw.band { height: 10px; border: 0; background: var(--band); }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+  .stack > * + * { margin-top: 16px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  a { color: var(--accent); }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .flow div { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface-1); font-size: 14px; }
+  .flow b { display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KOBİ Veri Asistanı</h1>
+  <p>Küçük bir tarım girdisi bayisinin verisine Türkçe soru sorun: soru SQL'e çevrilir, yalnızca okuma izniyle çalışır,
+     cevaptaki sayılar sorgu sonucundan gelir. Yanında ürün bazında talep tahmini ve stok uyarıları.</p>
+  <p class="note" id="meta"></p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="qa" aria-selected="true">Soru-cevap</button>
+  <button role="tab" data-tab="fc" aria-selected="false">Talep tahmini</button>
+  <button role="tab" data-tab="al" aria-selected="false">Stok uyarıları</button>
+  <button role="tab" data-tab="ev" aria-selected="false">Değerlendirme</button>
+  <button role="tab" data-tab="gu" aria-selected="false">Güvenlik</button>
+  <button role="tab" data-tab="how" aria-selected="false">Nasıl çalışır</button>
+</nav>
+<main>
+  <section id="qa">
+    <div class="grid-qa">
+      <div class="card">
+        <div class="filters">
+          <input type="search" id="qsearch" placeholder="Soru ara…" aria-label="Soru ara">
+          <select id="qtype" aria-label="Soru tipi"><option value="">Tüm tipler</option></select>
+        </div>
+        <div class="qlist" id="qlist"></div>
+      </div>
+      <div class="card" id="qdetail"></div>
+    </div>
+  </section>
+
+  <section id="fc" hidden>
+    <div class="card stack">
+      <div class="row">
+        <label for="psel">Ürün</label>
+        <select id="psel"></select>
+        <span class="note" id="pinfo"></span>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="legend">
+        <span><i class="sw"></i>Satılan miktar (haftalık)</span>
+        <span><i class="sw dash"></i>Tahmin</span>
+        <span><i class="sw band"></i>%80 aralık</span>
+      </div>
+      <div id="pbt"></div>
+    </div>
+    <div class="card" style="margin-top:16px" id="btsummary"></div>
+  </section>
+
+  <section id="al" hidden>
+    <div class="card">
+      <h2>Stok uyarıları</h2>
+      <p class="note" id="alnote"></p>
+      <div class="tablewrap" style="max-height:none"><table id="altable"></table></div>
+    </div>
+  </section>
+
+  <section id="ev" hidden>
+    <div id="evbody" class="stack"></div>
+  </section>
+
+  <section id="gu" hidden>
+    <div class="card">
+      <h2>Yalnızca okuma: korumalar</h2>
+      <p class="note">Üretilen SQL çalışmadan önce DuckDB'nin kendi ayrıştırıcısıyla denetlenir; veritabanı salt-okunur açılır,
+        dosya sistemine erişim kapatılır ve ayar kilitlenir. Aşağıdaki denemeler sayfa derlenirken gerçekten çalıştırıldı.</p>
+      <table id="gtable"></table>
+    </div>
+  </section>
+
+  <section id="how" hidden>
+    <div class="card stack">
+      <h2>Akış</h2>
+      <div class="flow">
+        <div><b>1. Soru</b>Türkçe, serbest metin</div>
+        <div><b>2. SQL üretimi</b>Şema + iş tanımları ile istem; Claude, Ollama ya da çevrimdışı kural tabanlı model</div>
+        <div><b>3. Denetim</b>Tek SELECT, salt-okunur bağlantı, dosya erişimi kapalı, satır sınırı, zaman aşımı</div>
+        <div><b>4. Çalıştırma</b>DuckDB</div>
+        <div><b>5. Cevap</b>Sayılar sonuçtan; modelin yazdığı her sayı sonuçla karşılaştırılır, tutmazsa şablon cevap</div>
+      </div>
+      <p>Veri tamamen sentetiktir: ürünler, köyler, müşteri adları ve tedarikçiler sabit bir tohumla üretilir. Satışlar ekim
+        takvimine göre mevsimseldir (buğday ekimi Ekim–Kasım, üst gübre Şubat–Nisan, ilaçlama Mayıs–Temmuz), fiyatlar aylık
+        enflasyonla artar, veresiye satışlar çoğunlukla hasattan sonra tahsil edilir.</p>
+      <p>Bu sayfa statiktir ve hiçbir modeli çağırmaz. Tüm cevaplar derleme sırasında üretildi.</p>
+    </div>
+  </section>
+</main>
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const nf0 = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+const pc = x => `%${nf0.format(x * 100)}`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtCell = v => typeof v === 'number' ? nf.format(v) : esc(v);
+const isNum = v => typeof v === 'number';
+
+document.getElementById('meta').textContent =
+  `${D.business} (kurgusal) · veri ${D.snapshot} tarihine kadar · örnek cevapları üreten sağlayıcı: ${D.provider}`;
+
+// ---------- tabs
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+  if (b.dataset.tab === 'fc') drawChart();
+}));
+
+// ---------- Q&A
+const types = [...new Set(D.qa.map(q => q.type))];
+const qtype = document.getElementById('qtype');
+types.forEach(t => qtype.insertAdjacentHTML('beforeend', `<option>${esc(t)}</option>`));
+let current = D.qa[0].id;
+function renderList() {
+  const s = document.getElementById('qsearch').value.toLocaleLowerCase('tr');
+  const t = qtype.value;
+  const items = D.qa.filter(q => (!t || q.type === t) && q.question.toLocaleLowerCase('tr').includes(s));
+  document.getElementById('qlist').innerHTML = items.map(q =>
+    `<button data-id="${q.id}" aria-current="${q.id === current}"><span class="dot" title="${q.correct ? 'doğru' : 'yanlış'}">${q.correct ? '✓' : '✗'}</span><span>${esc(q.question)}</span></button>`
+  ).join('') || '<p class="note">Sonuç yok.</p>';
+  document.querySelectorAll('#qlist button').forEach(b => b.addEventListener('click', () => { current = +b.dataset.id; renderList(); renderDetail(); }));
+}
+function renderDetail() {
+  const q = D.qa.find(x => x.id === current);
+  const table = q.columns.length ? `<div class="tablewrap"><table><thead><tr>${q.columns.map((c, i) =>
+      `<th class="${q.rows.length && isNum(q.rows[0][i]) ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+      q.rows.map(r => `<tr>${r.map(v => `<td class="${isNum(v) ? 'num' : ''}">${fmtCell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  document.getElementById('qdetail').innerHTML = `
+    <div class="row" style="justify-content:space-between"><span class="note">#${q.id} · ${esc(q.type)}</span>
+      <span class="chip ${q.correct ? 'ok' : 'bad'}">${q.correct ? '✓ beklenen sonuçla aynı' : '✗ beklenen sonuçtan farklı'}</span></div>
+    <p class="q-title">${esc(q.question)}</p>
+    <div class="answer">${esc(q.answer)}</div>
+    <div class="label">Üretilen SQL</div><pre>${esc(q.sql || '—')}</pre>
+    ${q.error ? `<div class="label">Hata</div><pre>${esc(q.error)}</pre>` : ''}
+    ${table ? '<div class="label">Sonuç</div>' + table : ''}
+    <details style="margin-top:12px"><summary>Beklenen (altın) SQL</summary><pre>${esc(q.gold_sql)}</pre></details>`;
+}
+document.getElementById('qsearch').addEventListener('input', renderList);
+qtype.addEventListener('change', renderList);
+renderList(); renderDetail();
+
+// ---------- forecast chart
+const F = D.forecast;
+const psel = document.getElementById('psel');
+const cats = [...new Set(F.series.map(s => s.category))];
+cats.forEach(c => {
+  const og = document.createElement('optgroup'); og.label = c;
+  F.series.filter(s => s.category === c).forEach(s => og.insertAdjacentHTML('beforeend', `<option value="${s.product_id}">${esc(s.product_name)}</option>`));
+  psel.appendChild(og);
+});
+psel.addEventListener('change', drawChart);
+
+function drawChart() {
+  const s = F.series.find(x => x.product_id === +psel.value);
+  const el = document.getElementById('chart');
+  const W = 1000, H = 340, m = { l: 56, r: 16, t: 14, b: 30 };
+  const hw = s.history.weeks, fw = s.forecast.weeks;
+  const n = hw.length + fw.length;
+  const maxY = Math.max(1, ...s.history.qty, ...s.forecast.hi) * 1.08;
+  const x = i => m.l + (W - m.l - m.r) * i / (n - 1);
+  const y = v => H - m.b - (H - m.t - m.b) * v / maxY;
+  const ticks = niceTicks(maxY);
+  let g = '';
+  ticks.forEach(t => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${nf0.format(t)}</text>`; });
+  const all = hw.concat(fw);
+  all.forEach((w, i) => { if (w.slice(8, 10) <= '07' && ['01', '04', '07', '10'].includes(w.slice(5, 7)) && (i === 0 || all[i - 1].slice(5, 7) !== w.slice(5, 7)))
+    g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${['Oca', 'Nis', 'Tem', 'Eki'][['01', '04', '07', '10'].indexOf(w.slice(5, 7))]} ${w.slice(2, 4)}</text>`; });
+  const k0 = hw.length - 1;
+  const band = s.forecast.hi.map((v, i) => `${x(k0 + 1 + i)},${y(v)}`).join(' ') + ' ' +
+    s.forecast.lo.map((v, i) => `${x(k0 + 1 + i)},${y(v)}`).reverse().join(' ');
+  const hist = s.history.qty.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const fc = [`${x(k0)},${y(s.history.qty[k0])}`].concat(s.forecast.qty.map((v, i) => `${x(k0 + 1 + i)},${y(v)}`)).join(' ');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.product_name)} haftalık satış ve tahmin">
+    ${g}
+    <line x1="${x(k0)}" x2="${x(k0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-dasharray="2 4"/>
+    <text x="${x(k0) + 6}" y="${m.t + 12}">bugün</text>
+    <polygon points="${band}" fill="var(--band)"/>
+    <polyline points="${hist}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="${fc}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-dasharray="6 5"/>
+    <line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" visibility="hidden"/>
+    <circle id="xd" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/>
+  </svg><div class="tip" hidden></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = el.querySelector('#xh'), xd = el.querySelector('#xd');
+  el.querySelector('#hit').addEventListener('mousemove', ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1))));
+    const isF = i > k0, v = isF ? s.forecast.qty[i - k0 - 1] : s.history.qty[i];
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    xd.setAttribute('cx', x(i)); xd.setAttribute('cy', y(v)); xd.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.innerHTML = `<b>${all[i]}</b> haftası<br>${isF ? 'Tahmin' : 'Satış'}: ${nf.format(v)} ${esc(s.unit)}` +
+      (isF ? `<br><span class="note">%80 aralık: ${nf.format(s.forecast.lo[i - k0 - 1])} – ${nf.format(s.forecast.hi[i - k0 - 1])}</span>` : '');
+    const left = (x(i) / W) * r.width;
+    tip.style.left = Math.min(left + 12, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = '10px';
+  });
+  el.querySelector('#hit').addEventListener('mouseleave', () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); });
+  const b = s.backtest_wape;
+  document.getElementById('pinfo').textContent = `${s.category} · birim: ${s.unit}`;
+  document.getElementById('pbt').innerHTML = `<div class="label">Bu ürün için geriye dönük test (WAPE, düşük daha iyi)</div>
+    <table><tr><th>Model</th><th class="num">WAPE</th></tr>${Object.entries(b).sort((p, q) => p[1] - q[1]).map(([k, v]) =>
+      `<tr><td>${modelName(k)}</td><td class="num">${pc(v)}</td></tr>`).join('')}</table>`;
+}
+function modelName(k) { return { seasonal_ratio: 'Mevsimsel oran (seçilen model)', naive_seasonal: 'Geçen yılın aynı haftası', moving_average: 'Son 4 hafta ortalaması' }[k] || k; }
+function niceTicks(max) {
+  const step0 = max / 4, p = Math.pow(10, Math.floor(Math.log10(step0))), f = step0 / p;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  const out = []; for (let t = 0; t <= max; t += step) out.push(t); return out;
+}
+(function () {
+  const s = F.summary;
+  document.getElementById('btsummary').innerHTML = `<h2>Tahmin modelinin geriye dönük testi</h2>
+    <p class="note">${s.n_products} ürün, haftalık satış miktarı, 1–8 hafta ileri tahmin, ${s.origins} kayan başlangıç noktası
+      (${s.first_origin} – ${s.last_origin}). WAPE = toplam mutlak hata / toplam gerçek satış.</p>
+    <table><tr><th>Model</th><th class="num">WAPE</th><th class="num">Sapma</th></tr>${Object.entries(s.overall).sort((a, b) => a[1].wape - b[1].wape).map(([k, v]) =>
+      `<tr><td>${modelName(k)}</td><td class="num">${pc(v.wape)}</td><td class="num">${v.bias >= 0 ? '+' : '−'}${pc(Math.abs(v.bias))}</td></tr>`).join('')}</table>
+    <p class="note">Seçilen model ${s.n_products} ürünün ${s.products_where_model_wins} tanesinde üç modelin en iyisi. Satışlar stok bittiğinde
+      gerçek talebin altında kalır; bu haftalar tüm modelleri aşağı çeker.</p>`;
+  const top = F.alerts.filter(a => a.level !== 'yeterli')[0];
+  psel.value = top ? top.product_id : F.series[0].product_id;
+})();
+
+// ---------- alerts
+(function () {
+  const cls = l => 'lv-' + l.replace('ş', 's').replace(' ', '-').replace('ş', 's');
+  const icon = { 'stok bitti': '⛔', 'kritik': '▲', 'sipariş ver': '●', 'yeterli': '✓' };
+  document.getElementById('alnote').textContent =
+    `${D.snapshot} itibarıyla stok, önümüzdeki haftaların tahminiyle karşılaştırıldı. Tedarik süresi ${F.summary.lead_time_weeks} hafta varsayıldı; ` +
+    `önerilen sipariş, tedarik süresi + ${F.summary.review_weeks} haftalık talebi ve güvenlik stoğunu karşılar.`;
+  const rows = F.alerts.map(a => `<tr><td><span class="chip ${cls(a.level)}">${icon[a.level]} ${a.level}</span></td><td>${esc(a.product_name)}</td>
+    <td class="num">${nf.format(a.stock)} ${esc(a.unit)}</td><td class="num">${nf.format(a.forecast_lead_time)}</td><td class="num">${nf.format(a.forecast_6w)}</td>
+    <td class="num">${a.weeks_of_cover == null ? '—' : nf.format(a.weeks_of_cover)}</td><td class="num">${a.suggested_order ? nf.format(a.suggested_order) : '—'}</td></tr>`).join('');
+  document.getElementById('altable').innerHTML = `<thead><tr><th>Durum</th><th>Ürün</th><th class="num">Stok</th><th class="num">Tedarik süresi talebi</th>
+    <th class="num">6 haftalık tahmin</th><th class="num">Kaç hafta yeter</th><th class="num">Önerilen sipariş</th></tr></thead><tbody>${rows}</tbody>`;
+})();
+
+// ---------- eval
+(function () {
+  const tagName = { mock: 'Çevrimdışı mock (kural tabanlı)', rules: 'Kural tabanlı temel model', replay: 'Kayıtlı LLM çıktıları (replay)', anthropic: 'Claude', ollama: 'Ollama' };
+  const html = D.evals.map(r => {
+    const s = r.summary;
+    const byType = Object.entries(s.by_type).map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span>
+      <div class="track" title="${v.relaxed}/${v.n}"><div class="fill" style="width:${100 * v.relaxed / v.n}%"></div></div>
+      <span class="note">${v.relaxed}/${v.n}</span></div>`).join('');
+    const fails = r.details.filter(d => !d.relaxed).map(d => `<li><b>#${d.id}</b> ${esc(d.question)} <span class="note">(${esc(d.type)}, ${esc(d.error_kind)})</span></li>`).join('');
+    return `<div class="card"><h2>${esc(tagName[r.tag] || r.tag)} <span class="note">· ${esc(s.provider)}</span></h2>
+      <div class="tiles">
+        <div class="tile"><div class="big">${pc(s.relaxed / s.n)}</div><div class="sub">çalıştırma doğruluğu (${s.relaxed}/${s.n})<br>fazladan sütuna izin var</div></div>
+        <div class="tile"><div class="big">${pc(s.strict / s.n)}</div><div class="sub">katı doğruluk (${s.strict}/${s.n})<br>sütunlar birebir aynı</div></div>
+      </div>
+      <div class="label">Soru tipine göre (fazladan sütuna izin var)</div><div class="bars">${byType}</div>
+      <details style="margin-top:12px"><summary>Yanlış cevaplanan ${s.n - s.relaxed} soru</summary><ul>${fails}</ul></details></div>`;
+  }).join('');
+  document.getElementById('evbody').innerHTML = `<div class="card"><h2>Nasıl ölçülüyor?</h2><p class="note">50 Türkçe işletme sorusunun her birinin
+    elle yazılmış bir beklenen SQL'i var. Üretilen sorgu çalıştırılır ve sonuç kümesi beklenenle karşılaştırılır: satır sırası önemsiz,
+    sayılar 5 anlamlı basamakta eşit. Katı ölçümde sütun sayısı da aynı olmalı.</p></div>` + html;
+})();
+
+// ---------- guard
+document.getElementById('gtable').innerHTML = `<thead><tr><th>Deneme</th><th>SQL</th><th>Sonuç</th></tr></thead><tbody>${D.guard.map(g =>
+  `<tr><td>${esc(g.label)}</td><td><code>${esc(g.sql)}</code></td><td><span class="chip ${g.blocked ? 'ok' : 'ok'}">${g.blocked ? '⛔ engellendi' : '✓ çalıştı'}</span>
+   <div class="note">${esc(g.detail)}</div></td></tr>`).join('')}</tbody>`;
+</script>
+</body>
+</html>

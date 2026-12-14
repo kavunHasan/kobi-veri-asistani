@@ -74,7 +74,9 @@ class RuleBasedProvider:
 
     @staticmethod
     def _limit(t: str) -> int | None:
-        m = re.search(r"en (?:çok|fazla|az|yüksek|düşük)[^0-9]{0,25}?(\d+)", t) or re.search(r"(\d+)\s+(?:ürün|müşteri|köy)", t)
+        m = re.search(r"en (?:çok|fazla|az|yüksek|düşük)[^0-9]{0,25}?(\d+)", t) or re.search(
+            r"(\d+)\s+(?:ürün|müşteri|köy)", t
+        )
         if m:
             return int(m.group(1))
         for w, n in NUM_WORDS.items():

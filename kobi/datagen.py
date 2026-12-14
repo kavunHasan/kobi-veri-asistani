@@ -112,26 +112,118 @@ PRODUCTS: list[ProductSpec] = [
 # fmt: on
 
 FIRST_NAMES_M = [
-    "Ahmet", "Mehmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "İsmail",
-    "Osman", "Yusuf", "Murat", "Ömer", "Ramazan", "Halil", "Süleyman", "Abdullah",
-    "Mahmut", "Recep", "Salih", "Kemal", "Fatih", "Kadir", "Emre", "Yaşar",
-    "Bayram", "Cemal", "Durmuş", "Erkan", "Veli", "Nuri", "Şükrü", "Tuncay",
+    "Ahmet",
+    "Mehmet",
+    "Mustafa",
+    "Ali",
+    "Hüseyin",
+    "Hasan",
+    "İbrahim",
+    "İsmail",
+    "Osman",
+    "Yusuf",
+    "Murat",
+    "Ömer",
+    "Ramazan",
+    "Halil",
+    "Süleyman",
+    "Abdullah",
+    "Mahmut",
+    "Recep",
+    "Salih",
+    "Kemal",
+    "Fatih",
+    "Kadir",
+    "Emre",
+    "Yaşar",
+    "Bayram",
+    "Cemal",
+    "Durmuş",
+    "Erkan",
+    "Veli",
+    "Nuri",
+    "Şükrü",
+    "Tuncay",
 ]
 FIRST_NAMES_F = [
-    "Fatma", "Ayşe", "Emine", "Hatice", "Zeynep", "Elif", "Meryem", "Şerife",
-    "Zehra", "Sultan", "Hanife", "Havva", "Gülsüm", "Esra", "Hacer", "Nuran",
+    "Fatma",
+    "Ayşe",
+    "Emine",
+    "Hatice",
+    "Zeynep",
+    "Elif",
+    "Meryem",
+    "Şerife",
+    "Zehra",
+    "Sultan",
+    "Hanife",
+    "Havva",
+    "Gülsüm",
+    "Esra",
+    "Hacer",
+    "Nuran",
 ]
 LAST_NAMES = [
-    "Yılmaz", "Kaya", "Demir", "Çelik", "Şahin", "Yıldız", "Yıldırım", "Öztürk",
-    "Aydın", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara",
-    "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Korkmaz", "Karaca", "Tekin",
-    "Erdoğan", "Uçar", "Bozkurt", "Gündoğdu", "Aksoy", "Ekinci", "Toprak", "Tarlacı",
-    "Sarı", "Kocabaş", "Güneş", "Duman", "Akbulut", "Başaran", "Bulut", "Ateş",
+    "Yılmaz",
+    "Kaya",
+    "Demir",
+    "Çelik",
+    "Şahin",
+    "Yıldız",
+    "Yıldırım",
+    "Öztürk",
+    "Aydın",
+    "Özdemir",
+    "Arslan",
+    "Doğan",
+    "Kılıç",
+    "Aslan",
+    "Çetin",
+    "Kara",
+    "Koç",
+    "Kurt",
+    "Özkan",
+    "Şimşek",
+    "Polat",
+    "Korkmaz",
+    "Karaca",
+    "Tekin",
+    "Erdoğan",
+    "Uçar",
+    "Bozkurt",
+    "Gündoğdu",
+    "Aksoy",
+    "Ekinci",
+    "Toprak",
+    "Tarlacı",
+    "Sarı",
+    "Kocabaş",
+    "Güneş",
+    "Duman",
+    "Akbulut",
+    "Başaran",
+    "Bulut",
+    "Ateş",
 ]
 VILLAGES = [
-    "Kızılören", "Karaağaç", "Yenice", "Sarıkaya", "Akpınar", "Dereköy", "Çamlıca",
-    "Gökçeyurt", "Kuyulu", "Ortaköy", "Söğütlü", "Taşpınar", "Hacılar", "Yassıören",
-    "Ilıca", "Köprübaşı", "Merkez", "Esentepe",
+    "Kızılören",
+    "Karaağaç",
+    "Yenice",
+    "Sarıkaya",
+    "Akpınar",
+    "Dereköy",
+    "Çamlıca",
+    "Gökçeyurt",
+    "Kuyulu",
+    "Ortaköy",
+    "Söğütlü",
+    "Taşpınar",
+    "Hacılar",
+    "Yassıören",
+    "Ilıca",
+    "Köprübaşı",
+    "Merkez",
+    "Esentepe",
 ]
 CUSTOMER_TYPES = {  # segment -> (customer_type, share)
     "tahıl": ("çiftçi", 0.42),
@@ -311,15 +403,12 @@ def generate(seed: int = SEED) -> dict[str, pd.DataFrame]:
         columns=["sale_date", "customer_id", "product_id", "quantity", "unit_price", "discount_rate"],
     ).sort_values(["sale_date", "customer_id", "product_id"], kind="stable")
     # merge same customer/day/product lines, then group lines into invoices
-    sales = (
-        sales.groupby(["sale_date", "customer_id", "product_id"], as_index=False)
-        .agg(quantity=("quantity", "sum"), unit_price=("unit_price", "first"), discount_rate=("discount_rate", "max"))
+    sales = sales.groupby(["sale_date", "customer_id", "product_id"], as_index=False).agg(
+        quantity=("quantity", "sum"), unit_price=("unit_price", "first"), discount_rate=("discount_rate", "max")
     )
     sales["line_total"] = (sales["quantity"] * sales["unit_price"] * (1 - sales["discount_rate"])).round(2)
     inv_keys = sales[["sale_date", "customer_id"]].drop_duplicates().reset_index(drop=True)
-    inv_keys["invoice_no"] = [
-        f"F{d.year}-{i + 1:05d}" for i, d in enumerate(pd.to_datetime(inv_keys["sale_date"]))
-    ]
+    inv_keys["invoice_no"] = [f"F{d.year}-{i + 1:05d}" for i, d in enumerate(pd.to_datetime(inv_keys["sale_date"]))]
     # payment type per invoice: credit is common in planting seasons
     inv_month = pd.to_datetime(inv_keys["sale_date"]).dt.month.values
     ctype = customers.set_index("customer_id").loc[inv_keys["customer_id"], "customer_type"].values
@@ -331,26 +420,40 @@ def generate(seed: int = SEED) -> dict[str, pd.DataFrame]:
     sales = sales.sort_values(["sale_date", "invoice_no", "product_id"]).reset_index(drop=True)
     sales.insert(0, "sale_id", np.arange(1, len(sales) + 1))
     sales = sales[
-        ["sale_id", "invoice_no", "sale_date", "customer_id", "product_id", "quantity",
-         "unit_price", "discount_rate", "line_total", "payment_type"]
+        [
+            "sale_id",
+            "invoice_no",
+            "sale_date",
+            "customer_id",
+            "product_id",
+            "quantity",
+            "unit_price",
+            "discount_rate",
+            "line_total",
+            "payment_type",
+        ]
     ]
 
     payments = _make_payments(rng, sales, customers)
 
-    lots = pd.DataFrame(
-        [
-            {
-                "product_id": pid,
-                "supplier": SUPPLIERS[spec.category],
-                "purchase_date": d,
-                "quantity": float(q),
-                "unit_cost": round(float(c), 2),
-                "expiry_date": (d + dt.timedelta(days=spec.shelf_days)) if spec.shelf_days else None,
-            }
-            for (pid, d, q, c, spec) in lot_rows
-            if d <= SNAPSHOT_DATE
-        ]
-    ).sort_values(["purchase_date", "product_id"]).reset_index(drop=True)
+    lots = (
+        pd.DataFrame(
+            [
+                {
+                    "product_id": pid,
+                    "supplier": SUPPLIERS[spec.category],
+                    "purchase_date": d,
+                    "quantity": float(q),
+                    "unit_cost": round(float(c), 2),
+                    "expiry_date": (d + dt.timedelta(days=spec.shelf_days)) if spec.shelf_days else None,
+                }
+                for (pid, d, q, c, spec) in lot_rows
+                if d <= SNAPSHOT_DATE
+            ]
+        )
+        .sort_values(["purchase_date", "product_id"])
+        .reset_index(drop=True)
+    )
     lots.insert(0, "lot_id", np.arange(1, len(lots) + 1))
 
     customers = customers.drop(columns=["segment"])

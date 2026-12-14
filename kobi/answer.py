@@ -14,8 +14,18 @@ import re
 from kobi.db import QueryResult
 
 MONTHS_TR = [
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
 ]
 MONEY_HINTS = ("line_total", "amount", "unit_cost", "unit_price", "balance", "credit_sales", "paid", "ciro", "tutar")
 
@@ -53,8 +63,10 @@ def fmt_value(v, money: bool = False) -> str:
 def template_answer(question: str, sql: str, res: QueryResult) -> str:
     if not res.rows:
         return "Bu soruya uyan kayıt bulunamadı."
-    money = [_is_money(sql, c) and isinstance(res.rows[0][i], (int, float, decimal.Decimal))
-             for i, c in enumerate(res.columns)]
+    money = [
+        _is_money(sql, c) and isinstance(res.rows[0][i], (int, float, decimal.Decimal))
+        for i, c in enumerate(res.columns)
+    ]
     if len(res.rows) == 1 and len(res.columns) == 1:
         v = res.rows[0][0]
         col = res.columns[0].lower()

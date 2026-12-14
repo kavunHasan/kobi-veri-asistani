@@ -123,7 +123,8 @@ class OllamaProvider:
 
 # --------------------------------------------------------------------- mock
 def normalize_question(q: str) -> str:
-    return " ".join(q.casefold().split())
+    # Turkish casing: str.casefold() maps "İ" to "i" + combining dot, so do I/İ by hand.
+    return " ".join(q.replace("I", "ı").replace("İ", "i").lower().split())
 
 
 def load_cache(path: Path | None = None) -> tuple[dict[str, str], str | None]:

@@ -1,6 +1,6 @@
-# Evaluation report: `rules`
+# Evaluation report: `mock(rules)`
 
-50 Turkish questions, scored by execution accuracy (result-set equality). Run 2026-12-14T09:06:41.
+50 Turkish questions, scored by execution accuracy (result-set equality). Run 2026-12-14T09:14:04.
 
 | metric | correct | accuracy |
 |---|---|---|
@@ -41,7 +41,7 @@
 - **#21 [gruplama]** Bayide hangi kategoride kaç ürün var?  
   kind: `wrong_result`  
   predicted: `SELECT p.category, SUM(s.line_total) FROM sales s JOIN products p USING (product_id) GROUP BY 1 ORDER BY 1`  
-  got `[['gübre', 129200000.0], ['sulama', 15711000.0], ['tohum', 104710000.0]]` expected `[['sulama', 5.0], ['yem', 5.0], ['gübre', 11.0]]`
+  got `[['gübre', 129200000.0], ['sulama', 15711000.0], ['tohum', 104710000.0]]` expected `[['gübre', 11.0], ['tohum', 9.0], ['zirai ilaç', 10.0]]`
 - **#24 [gruplama]** Yem kategorisinde 2026 Ekim ve Kasım aylarında kaç çuval/adet satıldı? Aylara göre ver.  
   kind: `wrong_result`  
   predicted: `SELECT p.category, SUM(s.quantity) FROM sales s JOIN products p USING (product_id) WHERE year(s.sale_date) = 2026 GROUP BY 1 ORDER BY 1`  
@@ -54,10 +54,10 @@
   kind: `wrong_result`  
   predicted: `SELECT SUM(s.line_total) FROM sales s`  
   got `[[325160000.0]]` expected `[['İsmail Tekin'], ['Osman Bulut'], ['Nuri Öztürk']]`
-- **#30 [alacak]** Hiç veresiye alışveriş yapmamış kaç müşteri var?  
+- **#30 [alacak]** Açık borcu olduğu halde 2026'da hiç ödeme yapmamış kaç müşteri var?  
   kind: `wrong_result`  
-  predicted: `SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE s.payment_type = 'veresiye'`  
-  got `[[320.0]]` expected `[[0.0]]`
+  predicted: `SELECT COUNT(DISTINCT s.customer_id) FROM sales s WHERE year(s.sale_date) = 2026`  
+  got `[[319.0]]` expected `[[10.0]]`
 - **#31 [alacak]** Akpınar Tarımsal Kalkınma Kooperatifi'nin güncel borcu ne kadar?  
   kind: `wrong_result`  
   predicted: `SELECT SUM(s.line_total) FROM sales s JOIN customers c USING (customer_id) WHERE c.full_name = 'Akpınar Tarımsal Kalkınma Kooperatifi' AND c.village = 'Akpınar'`  
